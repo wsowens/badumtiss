@@ -1,31 +1,20 @@
 use cpal::{FromSample, Sample, Stream, StreamConfig};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 
-use rand::prelude::*;
-use std::cmp::{self, Reverse};
-use std::fmt::Binary;
+// use rand::prelude::*;
+// use std::cmp::{self, Reverse};
+// use std::collections::BinaryHeap;
 use std::sync::mpsc::{self, Sender};
-use std::collections::BinaryHeap;
 
-#[allow(non_upper_case_globals, dead_code)]
-mod pitch {
-    pub const C4:f32 = 261.63;
-    pub const D4:f32 = 293.66;
-    pub const Ds4:f32 = 311.13;
-    pub const E4:f32 = 329.63;
-    pub const F4:f32 = 349.23;
-    pub const G4:f32 = 392.;
-    pub const A4:f32 = 440.;
-    pub const B4:f32 = 493.88;
-}
-use pitch::*;
-
+mod sound;
+use sound::*;
 
 fn main() {
     let host = cpal::default_host();
     let device = host.default_output_device().expect("Could not get an output device!");
     let mut supported_configs_range = device.supported_output_configs()
         .expect("error while querying configs");
+    eprintln!("Configs available: {}", supported_configs_range.clone().collect::<Vec<_>>().len());
     let supported_config = supported_configs_range.next()
         .expect("no supported config?!")
         .with_max_sample_rate();
@@ -33,8 +22,8 @@ fn main() {
     let config: StreamConfig = supported_config.into();
 
 
-    //play_simple_song(&config, device, songs::third_kind());
-    beep(&config, device);
+    play_simple_song(&config, device, songs::third_kind());
+    // beep(&config, device);
 }
 
 // pitch in Hz
@@ -52,7 +41,7 @@ impl SimpleNote {
 
     // t: ms since start
     fn calc(&self, t: f32) -> f32 {
-        self.envelope(t) * sawtooth(self.pitch * t /1000.)
+        self.envelope(t) * (self.pitch * t /1000. * 2.*std::f32::consts::PI).sin()
     }
 
     // t: ms since start
@@ -87,6 +76,7 @@ impl Sound {
 }
 
 
+/*
 // Comparisons of Sound are implemented solely based on their start value
 // This is so we can use a heap
 // TODO: we should just throw away values NA 
@@ -119,53 +109,7 @@ impl Ord for Sound {
         }
     }
 }
-
-/*
-    let note = SimpleNote{ pitch: A4, duration: 250. };
-    let mut notes: Vec<Sound> = vec![];
-
-    let mut rng = rand::rng();
-
-    for _ in 0..10 {
-        notes.push(Sound{ start: rng.random(), note: note.clone()});
-    }
-
-    println!("Before sorting\n: {notes:#?}");
-    let mut min_heap = BinaryHeap::new(); 
-    for n in notes.into_iter() {
-        min_heap.push(Reverse(n));
-    }
-    println!("After sorting");
-    while let Some(Reverse(n)) = min_heap.pop() {
-        println!("{n:?}")
-    } 
-
  */
-
-/*
-struct ComplexNote {
-    // Pitch in Hz
-    pitch: f32,
-    osc: Oscillator,
-    env: Envelope,
-}
-
-impl ComplexNote {
-}
-
-enum Oscillator {
-    Sin,
-}
-
-// Attack, Decay, Sustain, Release in ms
-struct Envelope {
-    attack: f32,
-    decay: f32,
-    sustain: f32,
-    release: f32
-}
-*/
-
 pub fn beep(config: &StreamConfig, device: cpal::Device) {
     play_simple_song(config, device, vec![SimpleNote{pitch:A4, duration: 1000.}])
 }
